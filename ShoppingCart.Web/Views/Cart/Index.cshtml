@@ -1,0 +1,139 @@
+﻿@{
+    Layout = "_Layout";
+}
+<h3 class="mb-4">Your Shopping Cart</h3>
+
+<div id="cartContainer"></div>
+
+<div class="mt-4">
+    <a href="/Category/Index" class="btn btn-outline-secondary">
+        ← Continue Shopping
+    </a>
+</div>
+
+@section scripts {
+    <script>
+        $(function () { loadCart(); });
+
+        function loadCart() {
+            $('#view-cart').hide();
+            $.get('/Cart/GetCartItems', function (res) {
+
+                if (!res || res.length === 0) {
+                    $('#cartContainer').html(`
+                            <div class="text-center p-5">
+                                <img src="/images/empty-cart.png" style="width:180px; opacity:0.9;" />
+                                <h5 class="mt-3 text-muted">Your cart is empty</h5>
+                                <a href="/Category/Index" class="btn btn-primary mt-3">
+                                    Start Shopping
+                                </a>
+                            </div>
+                        `);
+                    $('#cartCount').text(0);
+                    return;
+                }
+
+                let html = `
+                        <div class="card shadow-sm">
+                            <div class="card-body p-0">
+                                <table class="table table-striped mb-0">
+                                    <thead class="thead-dark">
+                                        <tr>
+                                            <th style="width:40%">Product</th>
+                                            <th style="width:15%">Price</th>
+                                            <th style="width:15%">Quantity</th>
+                                            <th style="width:15%">Total</th>
+                                            <th style="width:15%"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                    `;
+
+                let grand = 0;
+
+                $.each(res, function (i, it) {
+                    let total = it.price * it.quantity;
+                    grand += total;
+
+                    html += `
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <img src="${it.prodImg || '/images/placeholder-product.png'}"
+                                             class="img-thumbnail mr-3"
+                                             style="width:60px; height:60px; object-fit:cover">
+                                        <div>
+                                            <strong>${it.prodName}</strong><br>
+                                            <small class="text-muted">${it.prodDesc || ''}</small>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td>₹${parseFloat(it.price).toFixed(2)}</td>
+
+                                <td>
+                                    <input type="number"
+                                           id="qty_${it.prodID}"
+                                           value="${it.quantity}"
+                                           min="1"
+                                           class="form-control form-control-sm"
+                                           style="width:80px;"
+                                           onchange="updateQty(${it.prodID})">
+                                </td>
+
+                                <td><strong>₹${total.toFixed(2)}</strong></td>
+
+                                <td>
+                                    <button class="btn btn-sm btn-danger"
+                                            onclick="removeItem(${it.prodID})">
+                                        Remove
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                });
+
+                html += `
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="text-right mt-3">
+                            <h4><strong>Grand Total: ₹${grand.toFixed(2)}</strong></h4>
+                        </div>
+                    `;
+
+                $('#cartContainer').html(html);
+                $('#cartCount').text(res.reduce((s, i) => s + i.quantity, 0));
+            });
+        }
+
+        function updateQty(prodId) {
+            var qty = parseInt($('#qty_' + prodId).val(), 10);
+            if (isNaN(qty) || qty < 1) qty = 1;
+
+            $.post('/Cart/UpdateQty',
+                { prodId: prodId, quantity: qty },
+                function () {
+                    showMessage("Quantity updated", "info");
+                    loadCart();
+                }
+            );
+        }
+
+        function removeItem(prodId) {
+
+            confirmDialog("Remove this item?", function () {
+
+                $.post('/Cart/RemoveItem',
+                    { prodId: prodId },
+                    function () {
+                        showMessage("Item removed", "warning");
+                        loadCart();
+                    }
+                );
+            });
+        }
+    </script>
+}

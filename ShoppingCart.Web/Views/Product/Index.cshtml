@@ -1,0 +1,7 @@
+﻿@{
+    Layout = "_Layout";
+    int catId = Convert.ToInt32(ViewBag.CatID ?? 0);
+}
+<h2>Products</h2>
+<input type="hidden" id="hdnCatId" value="@catId" />
+<div id="productContainer" class="row"></div>
